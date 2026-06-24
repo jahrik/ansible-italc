@@ -1,98 +1,82 @@
-# iTalc installation with ansible
+# ansible-italc
 
-### iTalc
+Ansible playbook to install and configure [iTalc](https://github.com/iTALC/italc) (a classroom management tool for teachers).
 
-[github.com/iTALC/italc](https://github.com/iTALC/italc)
-
-[italc.sourceforge.net](http://italc.sourceforge.net/)
-
-iTalc is commonly used in schools allowing a teacher to control student's computers.
-
-iTalc is a tool for controlling other computers in several ways:
-- Remote desktop (vnc, rdp)
-- Share teacher's desktop to show demos
-- Lock student's computers
+iTalc capabilities:
+- Remote desktop (VNC, RDP)
+- Share teacher's desktop (demos)
+- Lock student computers
 - Send text messages
-- Powering on and off remote computers
+- Power on/off remote computers
 
-### Install ansible
+## Quickstart
 
-Debian
-```
-sudo apt-get install ansible
-```
-
-Alternatively you can install ansible using pip.
-```
-sudo apt-get intsall python-pip
-sudo pip install ansible
-```
-
-### Create keys in the files/dsa_keys directory for italc to use
-
-```
+1. Generate SSH keys:
+```bash
 ssh-keygen -t dsa -f files/dsa_keys/italc_dsa_key
 ```
 
-### Update the inventory.ini file with the master and client IP addresses
-
-ex:
-```
-[master]
-pi ansible_host=192.168.11.146 ansible_user=pi
-master-vm.dev ansible_host=192.168.33.11
-
-[clients]
-pi ansible_host=192.168.11.146 ansible_user=pi
-client-vm.dev ansible_host=192.168.33.11
+2. Configure inventory:
+```bash
+cp inventory.ini.example inventory.ini
+# Edit inventory.ini with your master and client IP addresses
 ```
 
-### Run ansible
-
-```
-ansible-playbook site.yml 
-ansible-playbook -l master site.yml 
-ansible-playbook -l clients site.yml 
+3. Run the playbook:
+```bash
+ansible-playbook -i inventory.ini site.yml
 ```
 
-## Tags
+## Usage
 
-### Run setup to add your user's ssh key to authorized hosts and enable passwordless sudo
-```
-ansible-playbook site.yml --tags setup
-```
-
-### Only install packages
-```
-ansible-playbook site.yml --tags package
+Target specific host groups:
+```bash
+ansible-playbook -i inventory.ini site.yml -l master
+ansible-playbook -i inventory.ini site.yml -l clients
 ```
 
-### Update ssh keys and nothing else
-```
-ansible-playbook site.yml --tags ssh
+Filter by tags:
+```bash
+# Setup user SSH keys and passwordless sudo
+ansible-playbook -i inventory.ini site.yml --tags setup
+
+# Install packages only
+ansible-playbook -i inventory.ini site.yml --tags package
+
+# Update SSH keys only
+ansible-playbook -i inventory.ini site.yml --tags ssh
+
+# Run service-related tasks
+ansible-playbook -i inventory.ini site.yml --tags service
 ```
 
-### Run service related tasks
-```
-ansible-playbook site.yml --tags service
+## Testing
+
+Use `uv` for Python dependencies and `molecule` for testing:
+
+```bash
+uv sync
+source .venv/bin/activate
+yamllint .
+ansible-lint
+molecule test
 ```
 
-### Vagrant lab
+### Vagrant Lab
 
-Build a master and client vm and run ansible playbook site.yml against them.
-```
+Build a master and client VM to test the playbook locally:
+
+```bash
 vagrant up
 ```
 
-If you make changes and want to test them.
-```
+To re-provision after making changes:
+```bash
 vagrant reload --provision
 ```
 
-This will automatically add your local user's ssh keys.
-
-You can ssh to the machine with:
-```
+To SSH into the VMs:
+```bash
 eval $(ssh-agent)
 ssh-add
 
@@ -100,7 +84,7 @@ ssh master-vm.dev
 ssh client-vm.dev
 ```
 
-After adding ssh keys to ssh-agent you can run ansible normally.
-```
+Run ansible against Vagrant:
+```bash
 ansible-playbook -i vagrant.ini site.yml
 ```
